@@ -985,9 +985,19 @@ export default function App() {
 
   return (
     <div
-      className="relative w-full h-full bg-zinc-950 overflow-hidden select-none"
-      onPointerDown={(e) => handlePointerDown(e.clientX, e.clientY)}
-      onPointerMove={(e) => handlePointerMove(e.clientX, e.clientY)}
+      className={`relative w-full h-full bg-zinc-950 overflow-hidden select-none ${
+        gameState === GAME_STATES.PLAYING ? 'touch-none' : ''
+      }`}
+      onPointerDown={(e) => {
+        if (gameState === GAME_STATES.PLAYING) {
+          handlePointerDown(e.clientX, e.clientY);
+        }
+      }}
+      onPointerMove={(e) => {
+        if (gameState === GAME_STATES.PLAYING) {
+          handlePointerMove(e.clientX, e.clientY);
+        }
+      }}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
     >

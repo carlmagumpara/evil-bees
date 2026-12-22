@@ -23,11 +23,11 @@ import { CAMERA_STATUS } from '../hooks/useARCamera';
 
 export function TitleScreen({ onStartSetup, onOpenTutorial }) {
   return (
-    <div className="relative z-30 flex flex-col items-center justify-center min-h-full p-5 text-center overflow-y-auto">
+    <div className="fixed inset-0 z-30 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-6 flex flex-col">
       <motion.div
         initial={{ opacity: 0, y: 25 }}
         animate={{ opacity: 1, y: 0 }}
-        className="max-w-xl w-full hud-glass rounded-3xl p-6 sm:p-9 border-2 border-amber-400/40 shadow-[0_0_60px_rgba(245,158,11,0.22)]"
+        className="max-w-xl w-full m-auto hud-glass rounded-3xl p-6 sm:p-9 border-2 border-amber-400/40 shadow-[0_0_60px_rgba(245,158,11,0.22)] text-center"
       >
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 text-xs font-extrabold tracking-widest uppercase mb-4">
           <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
@@ -115,11 +115,11 @@ export function TutorialModal({ onContinue, onBack }) {
   ];
 
   return (
-    <div className="relative z-30 flex items-center justify-center min-h-full p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-30 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-6 flex flex-col">
       <motion.div
         initial={{ opacity: 0, scale: 0.94 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="max-w-xl w-full hud-glass rounded-3xl p-6 sm:p-8 border border-cyan-400/40"
+        className="max-w-xl w-full m-auto hud-glass rounded-3xl p-6 sm:p-8 border border-cyan-400/40"
       >
         <div className="text-xs font-extrabold uppercase tracking-widest text-cyan-400">
           TACTICAL BRIEFING
@@ -182,11 +182,11 @@ export function LoadoutScreen({
   onBack
 }) {
   return (
-    <div className="relative z-30 flex items-center justify-center min-h-full p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-30 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-6 flex flex-col">
       <motion.div
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
-        className="max-w-3xl w-full hud-glass rounded-3xl p-5 sm:p-7 border border-amber-400/35 my-auto"
+        className="max-w-3xl w-full m-auto hud-glass rounded-3xl p-5 sm:p-7 border border-amber-400/35"
       >
         <div className="flex items-center justify-between gap-2 mb-4">
           <div>
@@ -302,11 +302,11 @@ export function CameraPermissionModal({
   const isRequesting = cameraStatus === CAMERA_STATUS.REQUESTING;
 
   return (
-    <div className="relative z-30 flex items-center justify-center min-h-full p-4">
+    <div className="fixed inset-0 z-30 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-6 flex flex-col">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="max-w-lg w-full hud-glass rounded-3xl p-6 sm:p-8 border border-amber-400/40 text-center"
+        className="max-w-lg w-full m-auto hud-glass rounded-3xl p-6 sm:p-8 border border-amber-400/40 text-center"
       >
         <div className="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center mx-auto mb-4 text-amber-300">
           <Video className="w-8 h-8" />
@@ -446,11 +446,11 @@ export function ResultScreen({ isVictory, stats, onRestart, onContinueEndless, o
     stats.shotsFired > 0 ? Math.round((stats.shotsHit / stats.shotsFired) * 100) : 0;
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md overflow-y-auto">
+    <div className="fixed inset-0 z-30 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-6 flex flex-col bg-black/75 backdrop-blur-md">
       <motion.div
         initial={{ y: 25, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        className={`max-w-md w-full hud-glass rounded-3xl p-6 sm:p-8 text-center border-2 ${
+        className={`max-w-md w-full m-auto hud-glass rounded-3xl p-6 sm:p-8 text-center border-2 ${
           isVictory ? 'border-emerald-400/60' : 'border-red-500/60'
         }`}
       >
