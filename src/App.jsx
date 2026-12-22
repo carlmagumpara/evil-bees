@@ -69,6 +69,7 @@ export default function App() {
     gyroEnabled,
     gyroSupported,
     lookOffsetRef,
+    enableGyro,
     toggleGyro,
     recenterAim,
     handlePointerDown,
@@ -202,9 +203,11 @@ export default function App() {
     const cfg = BEE_TYPES[type] || BEE_TYPES.WORKER;
     const difficultyMultiplier = 1 + (waveNumber - 1) * 0.12;
 
-    // Spawn in a 3D arc in front of the player camera so bees fly around real-world view
-    const angleYaw = (Math.random() - 0.5) * 1.45;
+    // Spawn in a 3D arc relative to the player's current camera heading so bees appear in real-world space
+    const currentYaw = lookOffsetRef.current ? lookOffsetRef.current.yaw : 0;
+    const angleYaw = currentYaw + (Math.random() - 0.5) * 1.45;
     const distance = type === 'BOSS' ? 11.5 : 8.5 + Math.random() * 5.0;
+    const targetDistance = type === 'BOSS' ? 6.5 : 2.6 + Math.random() * 1.2;
     const height = (Math.random() - 0.5) * 3.2;
 
     const x = Math.sin(angleYaw) * distance;
@@ -216,12 +219,14 @@ export default function App() {
       hp: Math.round(cfg.maxHp * (type === 'BOSS' ? 1 + (waveNumber - 1) * 0.18 : difficultyMultiplier)),
       maxHp: Math.round(cfg.maxHp * (type === 'BOSS' ? 1 + (waveNumber - 1) * 0.18 : difficultyMultiplier)),
       speed: cfg.speed * (1 + (waveNumber - 1) * 0.07),
-      baseZ: type === 'BOSS' ? -6.5 : -2.2,
+      currentDistance: distance,
+      targetDistance,
+      baseY: height * 0.45,
       position: { x, y: height, z },
       originAngle: angleYaw,
       phase: Math.random() * Math.PI * 2,
-      strafeSpeed: 1.1 + Math.random() * 1.2,
-      strafeRadius: type === 'BOSS' ? 2.6 : 1.3 + Math.random() * 1.4,
+      strafeSpeed: 1.0 + Math.random() * 1.1,
+      strafeRadius: type === 'BOSS' ? 0.28 : 0.16 + Math.random() * 0.16,
       lastHitAt: 0,
       lastAttackAt: performance.now(),
       lastBossSummonAt: performance.now(),
@@ -237,7 +242,8 @@ export default function App() {
   const spawnRandomPowerUpCrate = useCallback(() => {
     const types = Object.keys(POWERUP_TYPES);
     const chosen = types[Math.floor(Math.random() * types.length)];
-    const angle = (Math.random() - 0.5) * 1.1;
+    const currentYaw = lookOffsetRef.current ? lookOffsetRef.current.yaw : 0;
+    const angle = currentYaw + (Math.random() - 0.5) * 1.1;
     const dist = 6.5 + Math.random() * 2.5;
     const crate = {
       id: nextEntityId('pwr'),
@@ -252,7 +258,7 @@ export default function App() {
     };
     powerUpsRef.current = [...powerUpsRef.current.slice(-2), crate];
     setSceneEntityVersion((v) => v + 1);
-  }, []);
+  }, [lookOffsetRef]);
 
   const startWave = useCallback(
     (waveNumber, modeId) => {
@@ -825,21 +831,25 @@ export default function App() {
         const speedFactor = isSlowed ? 0.35 : 1.0;
         const t = now * 0.001;
 
-        // Advance bee toward its attack perimeter while weaving in 3D space
-        if (bee.position.z < bee.baseZ) {
-          bee.position.z += bee.speed * speedFactor * delta * 0.85;
+        // Advance bee radially toward its 3D world-anchored attack perimeter
+        if (bee.currentDistance > bee.targetDistance) {
+          bee.currentDistance = Math.max(
+            bee.targetDistance,
+            bee.currentDistance - bee.speed * speedFactor * delta * 0.85
+          );
         }
 
-        const hoverWaveX =
+        const currentAngle =
+          bee.originAngle +
           Math.sin(t * bee.strafeSpeed + bee.phase) * bee.strafeRadius * speedFactor;
-        const hoverWaveY = Math.cos(t * (bee.strafeSpeed * 1.3) + bee.phase) * 0.9;
+        const targetX = Math.sin(currentAngle) * bee.currentDistance;
+        const targetZ = -Math.cos(currentAngle) * bee.currentDistance;
+        const targetY =
+          (bee.baseY || 0) + Math.cos(t * (bee.strafeSpeed * 1.3) + bee.phase) * 0.85;
 
-        bee.position.x = THREE.MathUtils.lerp(
-          bee.position.x,
-          Math.sin(bee.originAngle) * 5.2 + hoverWaveX,
-          delta * 2.2
-        );
-        bee.position.y = THREE.MathUtils.lerp(bee.position.y, hoverWaveY, delta * 2.2);
+        bee.position.x = THREE.MathUtils.lerp(bee.position.x, targetX, delta * 3.5);
+        bee.position.z = THREE.MathUtils.lerp(bee.position.z, targetZ, delta * 3.5);
+        bee.position.y = THREE.MathUtils.lerp(bee.position.y, targetY, delta * 2.5);
 
         const dist = Math.hypot(bee.position.x, bee.position.y, bee.position.z);
         if (dist < closestBeeDist) {
@@ -859,7 +869,7 @@ export default function App() {
 
         // Attack player when bee reaches strike range
         const attackInterval = bee.type === 'EXPLOSIVE' ? 1600 : 2300;
-        if (bee.position.z >= bee.baseZ - 0.65 && now - bee.lastAttackAt >= attackInterval) {
+        if (bee.currentDistance <= bee.targetDistance + 0.6 && now - bee.lastAttackAt >= attackInterval) {
           bee.lastAttackAt = now;
           const cfg = BEE_TYPES[bee.type] || BEE_TYPES.WORKER;
           playerDamageTaken += cfg.damage;
@@ -1120,11 +1130,13 @@ export default function App() {
           onBack={() => setGameState(GAME_STATES.LOADOUT)}
           onRequestCamera={async () => {
             soundManager.init();
+            await enableGyro();
             await requestRearCamera();
             beginCountdownAndMatch(selectedModeId);
           }}
-          onStartSimulatedAR={() => {
+          onStartSimulatedAR={async () => {
             soundManager.init();
+            await enableGyro();
             activateSimulatedAR();
             beginCountdownAndMatch(selectedModeId);
           }}

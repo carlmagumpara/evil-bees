@@ -92,6 +92,13 @@ function FunctionBeamLine({ beam }) {
   );
 }
 
+function lerpAngleRadians(current, target, alpha) {
+  let diff = target - current;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  return current + diff * alpha;
+}
+
 export function ARBattleScene({
   beesRef,
   powerUpsRef,
@@ -109,18 +116,24 @@ export function ARBattleScene({
   useFrame((state, delta) => {
     const clampedDelta = Math.min(0.06, delta);
 
-    // Update camera rotation from device orientation / touch look offset
+    // Update 3D AR camera orientation from real-time DeviceOrientation sensors + touch pan
+    // Using high-responsiveness angular lerp so bees stay locked to real-world camera movement
     if (lookOffsetRef.current) {
       camera.rotation.order = 'YXZ';
-      camera.rotation.y = THREE.MathUtils.lerp(
+      camera.rotation.y = lerpAngleRadians(
         camera.rotation.y,
         lookOffsetRef.current.yaw,
-        0.18
+        0.48
       );
       camera.rotation.x = THREE.MathUtils.lerp(
         camera.rotation.x,
         lookOffsetRef.current.pitch,
-        0.18
+        0.48
+      );
+      camera.rotation.z = THREE.MathUtils.lerp(
+        camera.rotation.z,
+        lookOffsetRef.current.roll || 0,
+        0.35
       );
     }
 
